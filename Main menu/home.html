@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kite Game</title>
+  <link rel="stylesheet" href="stylec.css">
+</head>
+<body>
+  <!-- Background -->
+  <div class="background"></div>
+
+  <!-- Sun -->
+  <div class="sun"></div>
+
+  <!-- Clouds -->
+  <img src="oren.png" class="cloud cloud1" alt="cloud">
+  <img src="oren.png" class="cloud cloud2" alt="cloud">
+  <img src="oren.png" class="cloud cloud3" alt="cloud">
+
+  <!-- Title -->
+  <div class="title">DOLANAN LAYANGAN</div>
+
+  <!-- Menu Buttons -->
+  <div class="menu">
+    <a href="script.html" class="btn">DOLANAN</a>
+ 
+    <a href="index.html" class="btn">PROFILE</a>
+  </div>
+
+  <!-- Character -->
+  <div class="character-container">
+    <img src="lygn.png" alt="Kid" class="character">
+    
+  </div>
+
+  <!-- Audio (backsound) -->
+  <audio id="backsound" autoplay loop>
+    <source src="backsound.mp3" type="audio/mpeg">
+  </audio>
+  <div class="audio-control" onclick="toggleAudio()">🔊 Music</div>
+
+  <script>
+    function toggleAudio() {
+      const audio = document.getElementById("backsound");
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    }
+  </script>
+</body>
+</html>

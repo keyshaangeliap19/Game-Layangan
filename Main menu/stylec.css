@@ -1,0 +1,137 @@
+body {
+  margin: 0;
+  font-family: 'Comic Sans MS', cursive, sans-serif;
+  overflow: hidden;
+}
+
+/* ===== BACKGROUND ===== */
+.background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: url("langit.png") no-repeat center center/cover;
+  z-index: -5;
+}
+
+/* ===== SUN ===== */
+.sun {
+  position: absolute;
+  top: 50px;
+  right: 120px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, #fff176 40%, #fbc02d 80%, #f57f17 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 80px rgba(255, 223, 0, 0.9), 0 0 120px rgba(255, 193, 7, 0.7);
+  animation: glow 5s ease-in-out infinite alternate, spin 25s linear infinite;
+  z-index: -2;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes glow {
+  from { box-shadow: 0 0 60px rgba(255, 223, 0, 0.7); }
+  to { box-shadow: 0 0 120px rgba(255, 193, 7, 1); }
+}
+
+/* ===== CLOUDS ===== */
+.cloud {
+  position: absolute;
+  top: 100px;
+  width: 250px;
+  animation: moveClouds 100s linear infinite;
+  z-index: -3;
+}
+.cloud1 { left: -300px; top: 120px; animation-duration: 80s; }
+.cloud2 { left: -500px; top: 200px; animation-duration: 100s; }
+.cloud3 { left: -400px; top: 60px; animation-duration: 120s; }
+
+@keyframes moveClouds {
+  from { transform: translateX(0); }
+  to { transform: translateX(140vw); }
+}
+
+/* ===== TITLE ===== */
+.title {
+  text-align: center;
+  margin-top: 60px;
+  font-size: 80px;
+  font-weight: bold;
+  color: white;
+  text-shadow: 4px 4px 10px rgba(0,0,0,0.7);
+  z-index: 2;
+  position: relative;
+}
+
+/* ===== MENU BUTTONS ===== */
+.menu {
+  margin-top: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  z-index: 2;
+}
+.btn {
+  display: inline-block;
+  padding: 15px 50px;
+  background: linear-gradient(to bottom, #ffeb3b, #fbc02d);
+  border: 3px solid #fff;
+  border-radius: 15px;
+  font-size: 28px;
+  font-weight: bold;
+  text-decoration: none;
+  color: #fff;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
+  box-shadow: 0 6px #a67c00;
+  transition: all 0.2s ease-in-out;
+}
+.btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 8px #8d6e00;
+}
+.btn:active {
+  transform: scale(0.95);
+  box-shadow: 0 4px #8d6e00;
+}
+
+/* ===== CHARACTER & KITE ===== */
+.character-container {
+  position: absolute;
+  bottom: 1px;
+  right: 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: float 3s ease-in-out infinite;
+  z-index: 1;
+}
+.character {
+  width: 900px;/* ubah ukuran kite di sini */
+  margin-top: -100px;
+  margin-left: 150px;
+ 
+}
+
+
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+/* ===== AUDIO CONTROL ===== */
+.audio-control {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 3;
+  background: rgba(255,255,255,0.8);
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 16px;
+}
