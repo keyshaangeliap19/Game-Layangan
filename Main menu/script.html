@@ -1,585 +1,379 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game Layang-Layang Enhanced</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dolanan Layangan — Fix Klik & Stabil</title>
+<style>
+  :root{
+    --bg1:#87CEEB; --bg2:#B0E0E6; --grass:#9EEB9E; --accent:#FF6B6B; --ui:#ffffffcc;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,Segoe UI,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));overflow:hidden;color:#123;position:relative}
+  /* Menu (on top) */
+  .center { position:fixed;inset:0;display:flex;align-items:center;justify-content:center; z-index:1200; pointer-events:auto; }
+  .card { background:var(--ui); padding:22px 26px; border-radius:14px; box-shadow:0 18px 50px rgba(0,0,0,0.12); text-align:center; max-width:520px; }
+  h1{margin:0 0 8px;font-size:28px;color:#2C5F41}
+  p.lead{margin:0 0 12px;color:#334}
+  .btn{display:inline-block;margin:8px;padding:10px 16px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+  .btn.primary{background:linear-gradient(45deg,var(--accent),#4ECDC4);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid #eee}
+  .note{font-size:13px;color:#446;margin-top:8px}
+  #currentLevel{font-weight:800;color:#2C5F41}
 
-        body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
-            min-height: 100vh;
-            overflow: hidden;
-        }
+  /* Game area (canvas behind UI) */
+  #gameWrap{display:none;position:fixed;inset:0;z-index:0;pointer-events:auto}
+  canvas{display:block;width:100%;height:100%;z-index:0}
+  .uiTop{position:absolute;left:12px;top:12px;background:var(--ui);padding:10px 12px;border-radius:10px;backdrop-filter: blur(6px);box-shadow:0 8px 24px rgba(0,0,0,0.08);font-weight:700;z-index:1201}
+  .controls{position:absolute;right:12px;top:12px;background:var(--ui);padding:8px;border-radius:10px;z-index:1201}
+  .controls button{margin-left:6px}
 
-        .container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            min-height: 100vh;
-        }
+  /* modal/popup (centered above everything) */
+  .modal{display:none;position:fixed;inset:0;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);z-index:1300;pointer-events:auto}
+  .modal .box{background:#fff;padding:18px;border-radius:10px;max-width:520px;width:92%;box-shadow:0 18px 50px rgba(0,0,0,0.25)}
+  .modal h3{margin-top:0}
+  .modal .row{display:flex;gap:8px;flex-wrap:wrap}
 
-        .instructions-page {
-            max-width: 600px;
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 30px;
-            text-align: center;
-            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
-            margin-top: 50px;
-            backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.3);
-        }
+  /* shake effect on wrapper to show hit */
+  .shake { animation: shakeAnim 420ms; }
+  @keyframes shakeAnim {
+    0% { transform: translateX(0) }
+    20% { transform: translateX(-8px) }
+    40% { transform: translateX(8px) }
+    60% { transform: translateX(-6px) }
+    80% { transform: translateX(6px) }
+    100% { transform: translateX(0) }
+  }
 
-        .game-page {
-            display: none;
-            width: 100vw;
-            height: 100vh;
-            position: relative;
-            overflow: hidden;
-        }
-
-        h1 {
-            color: #2C5F41;
-            font-size: 2.8em;
-            margin-bottom: 20px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
-        }
-
-        .instructions {
-            text-align: left;
-            margin: 20px 0;
-        }
-
-        .instructions h2 {
-            color: #4A90E2;
-            margin-bottom: 15px;
-            font-size: 1.5em;
-        }
-
-        .instructions li {
-            margin: 10px 0;
-            padding: 12px;
-            background: rgba(74, 144, 226, 0.1);
-            border-radius: 10px;
-            border-left: 4px solid #4A90E2;
-            font-size: 1.1em;
-        }
-
-        .start-btn {
-            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
-            color: white;
-            border: none;
-            padding: 18px 40px;
-            font-size: 1.3em;
-            border-radius: 50px;
-            cursor: pointer;
-            margin-top: 20px;
-            transition: all 0.3s ease;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-
-        .start-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
-        }
-
-        .game-canvas {
-            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 50%, #90EE90 100%);
-            border: none;
-            cursor: crosshair;
-            width: 100vw;
-            height: 100vh;
-        }
-
-        .game-ui {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-            backdrop-filter: blur(10px);
-            font-size: 1.1em;
-        }
-
-        .controls {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(255, 255, 255, 0.95);
-            padding: 15px 25px;
-            border-radius: 15px;
-            text-align: center;
-            backdrop-filter: blur(10px);
-        }
-
-        .back-btn {
-            background: #FF6B6B;
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            border-radius: 25px;
-            cursor: pointer;
-            font-size: 1em;
-            transition: all 0.3s ease;
-        }
-
-        .back-btn:hover {
-            background: #FF5252;
-            transform: scale(1.05);
-        }
-
-        /* Enhanced Game Over Screen */
-        .game-over {
-            display: none;
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: linear-gradient(45deg, rgba(30, 30, 30, 0.95), rgba(60, 30, 80, 0.95));
-            color: white;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            backdrop-filter: blur(5px);
-        }
-
-        .game-over-content {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 50px;
-            border-radius: 30px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            backdrop-filter: blur(20px);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-            animation: gameOverPulse 2s ease-in-out infinite alternate;
-        }
-
-        @keyframes gameOverPulse {
-            0% { transform: scale(1); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-            100% { transform: scale(1.02); box-shadow: 0 25px 80px rgba(255, 100, 100, 0.3); }
-        }
-
-        .game-over h2 {
-            font-size: 3.5em;
-            margin-bottom: 20px;
-            text-shadow: 3px 3px 10px rgba(0,0,0,0.5);
-            background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #FFD700);
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: rainbowText 3s ease-in-out infinite;
-        }
-
-        @keyframes rainbowText {
-            0%, 100% { filter: hue-rotate(0deg); }
-            50% { filter: hue-rotate(180deg); }
-        }
-
-        .score-display {
-            font-size: 2em;
-            margin: 20px 0;
-            color: #FFD700;
-            text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
-        }
-
-        .game-over button {
-            margin-top: 30px;
-            padding: 15px 35px;
-            border: none;
-            background: linear-gradient(45deg, #4ECDC4, #44A08D);
-            color: white;
-            font-size: 1.2em;
-            border-radius: 25px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
-        }
-
-        .game-over button:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-        }
-
-        /* Floating particles */
-        .particle {
-            position: absolute;
-            width: 4px;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.8);
-            border-radius: 50%;
-            animation: float 6s linear infinite;
-        }
-
-        @keyframes float {
-            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
-            10% { opacity: 1; }
-            90% { opacity: 1; }
-            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
-        }
-    </style>
+  /* small responsive */
+  @media (max-width:520px){
+    .card{padding:14px}
+    h1{font-size:20px}
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Halaman Instruksi -->
-        <div class="instructions-page" id="instructionsPage">
-            <h1>🪁 Dolanan Layangan</h1>
-            <div class="instructions">
-                <h2>Pranatan Dolanan:</h2>
-                <ul>
-                    <li>🖱️ Gerakna tetikus kangge ngendhalekaken layangan</li>
-                    <li>⭐ Kempalna lintang supados pikantuk poin</li>
-                    <li>🌪️ Aja nganti kasrambahing prahara saha alangan</li>
-                    <li>🏆 Coba saged nggayuh skor ingkang paling inggil!</li>
-                </ul>
-            </div>
-            <button class="start-btn" onclick="startGame()">Miwiiti Dolanan 🚀</button>
-        </div>
 
-        <!-- Halaman Game -->
-        <div class="game-page" id="gamePage">
-            <div class="game-ui">
-                <div><strong>Skor:</strong> <span id="score">0</span></div>
-                <div><strong>Dhuwuripun:</strong> <span id="height">0</span>m</div>
-                <div><strong>Srengenge:</strong> <span id="wind">Ayem</span></div>
-            </div>
+  <!-- MENU (z-index tinggi so clickable) -->
+  <div class="center" id="menu">
+    <div class="card">
+      <h1>🪁 Dolanan Layangan</h1>
+      <p class="lead">Mayu seru seruan dolanan layangan. Nganggo keyboard/mouse/touch.</p>
+      <div>
+        <button class="btn primary" id="playBtn">Dolanan</button>
+        <button class="btn ghost" id="howBtn">Cara dolanan</button>
+        <button class="btn ghost" id="lbBtn">Leaderboard</button>
+        <button class="btn ghost" id="diffBtn">Milih Level</button>
+      </div>
+      <div class="note">Skor disimpen ing <strong>localStorage</strong>. Level saiki: <span id="currentLevel">Sedeng</span></div>
+    </div>
+  </div>
 
-            <canvas id="gameCanvas" class="game-canvas"></canvas>
+  <!-- GAME WRAP (canvas behind menus) -->
+  <div id="gameWrap">
+    <canvas id="canvas"></canvas>
 
-            <div class="controls">
-                <button class="back-btn" onclick="backToInstructions()">Wangsul dhateng Menu</button>
-            </div>
-
-            <!-- Enhanced Game Over Screen -->
-            <div class="game-over" id="gameOverScreen">
-                <div class="game-over-content">
-                    <h2>💀 Rampung!</h2>
-                    <div class="score-display">Skor Pungkasan:<span id="finalScore">0</span></div>
-                    <div style="font-size: 1.2em; margin: 10px 0; opacity: 0.8;">
-                        Layanganipun sampun tiba! 🪁💔
-                    </div>
-                    <button onclick="restartGame()">🔄 Dolanan Malih</button>
-                    <button onclick="window.location.href='home.html'" 
-        style="background: linear-gradient(45deg, #FF6B6B, #FF8A80); 
-               margin-left: 15px; 
-               color: white; 
-               padding: 12px 25px; 
-               border-radius: 30px; 
-               font-weight: bold;">
-   🏠 Wangsul dhateng Menu
-</button>
-
-                </div>
-            </div>
-        </div>
+    <div class="uiTop" id="uiTop">
+      <div>Asmanipun: <span id="uiName">-</span></div>
+      <div style="font-size:13px;margin-top:6px">Skor (detik): <span id="uiTimer">0.0</span></div>
+      <div style="font-size:12px;margin-top:6px">Angin: <span id="uiWind">Ayem</span></div>
+      <div style="font-size:12px;margin-top:6px">Shield: <span id="uiShield">Off</span></div>
     </div>
 
-    <script>
-        let gameState = {
-            score: 0,
-            kite: { x: 400, y: 300, targetX: 400, targetY: 300 },
-            stars: [],
-            obstacles: [],
-            wind: 0,
-            gameTime: 0,
-            trails: [],
-            isGameOver: false
-        };
+    <div class="controls">
+      <button class="btn" id="pauseBtn">Mandhek</button>
+      <button class="btn" id="quitBtn">Balik</button>
+    </div>
+  </div>
 
-        let canvas, ctx, animationId;
+  <!-- MODALS (z-index higher than menu) -->
+  <div class="modal" id="howModal"><div class="box"><h3>Cara dolanan</h3>
+    <ul>
+      <li>Lebokna asma nalika wiwitan main.</li>
+      <li>Gésérna nengen/nengen kiwa: panah / A-D utawi migunakna mouse/trackpad / nyepet layar.</li>
+      <li>Kempalna power-up: tamèng (shield) lan alon (slow). Aja nganti ketaman watu lan kilat.</li>
+      <li>Skor = suwéné panjenengan saged tahan (detik).</li>
+    </ul>
+    <div style="text-align:right"><button class="btn primary" id="howCloseBtn">Mengerti</button></div></div></div>
 
-        function startGame() {
-            document.getElementById('instructionsPage').style.display = 'none';
-            document.getElementById('gamePage').style.display = 'block';
-            document.getElementById('gameOverScreen').style.display = 'none';
+  <div class="modal" id="lbModal"><div class="box"><h3>🏆 Leaderboard (Top 5)</h3><div id="lbList" style="margin-top:10px"></div>
+    <div style="text-align:right;margin-top:12px"><button class="btn" id="lbCloseBtn">Tutup</button><button class="btn ghost" id="lbClearBtn">Hapus Semua</button></div></div></div>
 
-            canvas = document.getElementById('gameCanvas');
-            ctx = canvas.getContext('2d');
-            
-            // Set canvas to full screen
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+  <div class="modal" id="nameModal"><div class="box"><h3>Masukkan Nama Pemain</h3>
+    <input id="playerNameInput" type="text" placeholder="Nama Anda" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:16px" />
+    <div style="text-align:right;margin-top:12px"><button class="btn primary" id="startConfirmBtn">Mulai</button><button class="btn" id="startCancelBtn">Batal</button></div></div></div>
 
-            initGame();
-            gameLoop();
-            createFloatingParticles();
-        }
+  <div class="modal" id="overModal"><div class="box"><h3>Kalah!</h3>
+    <div style="margin-top:8px">Asmanipun: <strong id="overName">-</strong></div>
+    <div style="margin-top:6px">Skor (detik): <strong id="overScore">0.0</strong></div>
+    <div style="margin-top:6px">Power-ups dinggo: <span id="overPower">-</span></div>
+    <div style="margin-top:10px;color:#555">Skor tkesimpen ing leaderboard.</div>
+    <div style="text-align:center;margin-top:12px"><button class="btn primary" id="overRestartBtn">Main Lagi</button><button class="btn" id="overMenuBtn" onclick="window.location.href='home.html'">Kembali ke Menu</button></div></div></div>
 
-        function initGame() {
-            gameState = {
-                score: 0,
-                kite: { x: canvas.width/2, y: canvas.height/2, targetX: canvas.width/2, targetY: canvas.height/2 },
-                stars: [],
-                obstacles: [],
-                wind: 0,
-                gameTime: 0,
-                trails: [],
-                isGameOver: false
-            };
+  <div class="modal" id="diffModal"><div class="box"><h3>Pilih Tingkat Keangelan</h3>
+    <div class="row" style="margin-top:10px"><button class="btn" data-diff="easy">Gampang</button><button class="btn primary" data-diff="medium">Biasa bae</button><button class="btn" data-diff="hard">Angel</button></div>
+    <div style="text-align:right;margin-top:12px"><button class="btn" id="diffCloseBtn">Tutup</button></div></div></div>
 
-            for (let i=0; i<8; i++) generateStar();
-        }
+<script>
+/* ---------- Fixed & Stable Game Code ---------- */
+/* DOM refs */
+const menuEl = document.getElementById('menu');
+const playBtn = document.getElementById('playBtn');
+const howBtn = document.getElementById('howBtn');
+const lbBtn = document.getElementById('lbBtn');
+const diffBtn = document.getElementById('diffBtn');
+const currentLevelEl = document.getElementById('currentLevel');
 
-        function handleMouseMove(e) {
-            if (!gameState.isGameOver) {
-                gameState.kite.targetX = e.clientX;
-                gameState.kite.targetY = e.clientY;
-            }
-        }
+const howModal = document.getElementById('howModal');
+const howCloseBtn = document.getElementById('howCloseBtn');
 
-        function restartGame() {
-            cancelAnimationFrame(animationId);
-            startGame();
-        }
+const lbModal = document.getElementById('lbModal');
+const lbCloseBtn = document.getElementById('lbCloseBtn');
+const lbList = document.getElementById('lbList');
+const lbClearBtn = document.getElementById('lbClearBtn');
 
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('resize', () => {
-            if (canvas) {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-            }
-        });
+const nameModal = document.getElementById('nameModal');
+const playerNameInput = document.getElementById('playerNameInput');
+const startConfirmBtn = document.getElementById('startConfirmBtn');
+const startCancelBtn = document.getElementById('startCancelBtn');
 
-        function generateStar() {
-            gameState.stars.push({ 
-                x: Math.random() * canvas.width, 
-                y: Math.random() * canvas.height, 
-                size: 12 + Math.random() * 8,
-                twinkle: Math.random() * Math.PI * 2
-            });
-        }
+const overModal = document.getElementById('overModal');
+const overName = document.getElementById('overName');
+const overScore = document.getElementById('overScore');
+const overPower = document.getElementById('overPower');
+const overRestartBtn = document.getElementById('overRestartBtn');
+const overMenuBtn = document.getElementById('overMenuBtn');
 
-        function generateObstacle() {
-            if (Math.random() < 0.015) {
-                gameState.obstacles.push({
-                    x: Math.random() * (canvas.width - 60),
-                    y: -80,
-                    radius: 30 + Math.random() * 20,
-                    speed: 2 + Math.random() * 3
-                });
-            }
-        }
+const diffModal = document.getElementById('diffModal');
+const diffCloseBtn = document.getElementById('diffCloseBtn');
 
-        function updateGame() {
-            if (gameState.isGameOver) return;
+const gameWrap = document.getElementById('gameWrap');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
 
-            gameState.gameTime++;
-            
-            // Smooth kite movement
-            gameState.kite.x += (gameState.kite.targetX - gameState.kite.x) * 0.08;
-            gameState.kite.y += (gameState.kite.targetY - gameState.kite.y) * 0.08;
+const uiName = document.getElementById('uiName');
+const uiTimer = document.getElementById('uiTimer');
+const uiWind = document.getElementById('uiWind');
+const uiShield = document.getElementById('uiShield');
+const pauseBtn = document.getElementById('pauseBtn');
+const quitBtn = document.getElementById('quitBtn');
 
-            generateObstacle();
-            gameState.obstacles.forEach(o => o.y += o.speed);
-            gameState.obstacles = gameState.obstacles.filter(o => o.y < canvas.height + 100);
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+window.addEventListener('resize', ()=>{ W = canvas.width = innerWidth; H = canvas.height = innerHeight; });
 
-            // Collision detection
-            gameState.obstacles.forEach(o => {
-                const dx = gameState.kite.x - (o.x + o.radius/2);
-                const dy = gameState.kite.y - (o.y + o.radius/2);
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                if (dist < o.radius + 20) {
-                    gameOver();
-                }
-            });
+/* Game state & difficulty (kecepatan spawn lebih agresif pada hard) */
+const LB_KEY = 'layangan_leaderboard_v1';
+let game = {
+  running:false, startTime:0, elapsed:0, playerName:'', difficulty:'medium',
+  player:{ x: W/2, y: H-110, w:48, h:100, vx:0, tx: W/2 },
+  kite:{ x: W/2, y: H/3 }, obstacles: [], wind:0, windForce:0, over:false,
+  shieldUntil:0, slowUntil:0, powerUsed:{shield:0,slow:0}
+};
+const DIFF = {
+  easy:   { spawnBase:0.015, speedMin:1.2, speedMax:2.6, burstChance:0.03, burstCount:1 },
+  medium: { spawnBase:0.028, speedMin:2.2, speedMax:3.8, burstChance:0.08, burstCount:2 },
+  hard:   { spawnBase:0.055, speedMin:3.6, speedMax:6.0, burstChance:0.16, burstCount:3 }
+};
 
-            // Star collection
-            gameState.stars.forEach((s, i) => {
-                s.twinkle += 0.1;
-                const dx = gameState.kite.x - s.x;
-                const dy = gameState.kite.y - s.y;
-                if (Math.sqrt(dx*dx + dy*dy) < 30) {
-                    gameState.score += 10;
-                    gameState.stars.splice(i, 1);
-                    generateStar();
-                }
-            });
+/* Audio helpers (lightweight) */
+const AudioCtx = (window.AudioContext||window.webkitAudioContext);
+let audioCtx = null;
+function ensureAudio(){ if(!audioCtx) audioCtx = new AudioCtx(); }
+function playHitSound(){ try{ ensureAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='sawtooth'; o.frequency.value=180; g.gain.value=0.06; o.connect(g); g.connect(audioCtx.destination); o.start(); o.frequency.exponentialRampToValueAtTime(60,audioCtx.currentTime+0.25); o.stop(audioCtx.currentTime+0.28);}catch(e){} }
+function playCollectSound(){ try{ ensureAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='triangle'; o.frequency.value=880; g.gain.value=0.02; o.connect(g); g.connect(audioCtx.destination); o.start(); o.frequency.exponentialRampToValueAtTime(660,audioCtx.currentTime+0.12); o.stop(audioCtx.currentTime+0.16);}catch(e){} }
+function playPowerSound(){ try{ ensureAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='sine'; o.frequency.value=660; g.gain.value=0.04; o.connect(g); g.connect(audioCtx.destination); o.start(); o.frequency.exponentialRampToValueAtTime(880,audioCtx.currentTime+0.18); o.stop(audioCtx.currentTime+0.24);}catch(e){} }
+function playBgPing(){ try{ ensureAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='sine'; o.frequency.value=110; g.gain.value=0.003; o.connect(g); g.connect(audioCtx.destination); o.start(); setTimeout(()=>{ o.stop(); }, 400); }catch(e){} }
 
-            document.getElementById('score').textContent = gameState.score;
-            document.getElementById('height').textContent = Math.max(0, Math.floor((canvas.height - gameState.kite.y)/8));
-        }
+/* Leaderboard */
+function loadLB(){ try{ return JSON.parse(localStorage.getItem(LB_KEY)) || []; }catch(e){return []} }
+function saveLB(arr){ localStorage.setItem(LB_KEY, JSON.stringify(arr)); }
+function addScoreToLB(name,score){
+  const arr = loadLB(); arr.push({name,score:parseFloat(score.toFixed(1)),date:new Date().toLocaleString()});
+  arr.sort((a,b)=> b.score - a.score); saveLB(arr.slice(0,5));
+}
+function renderLB(){
+  const arr = loadLB();
+  if(arr.length===0){ lbList.innerHTML = '<div>Belum ada skor</div>'; return; }
+  lbList.innerHTML = '';
+  arr.forEach((e,i)=>{ const d=document.createElement('div'); d.style.padding='8px'; d.style.borderBottom='1px solid #eee'; d.innerHTML = `<strong>${i+1}. ${escapeHtml(e.name)}</strong> — <span style="float:right">${e.score}s <small style="color:#666">(${e.date})</small></span>`; lbList.appendChild(d); });
+}
+function clearLB(){ localStorage.removeItem(LB_KEY); renderLB(); }
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-        function drawKite(x, y) {
-            ctx.save();
-            ctx.translate(x, y);
-            
-            // Kite string
-            ctx.strokeStyle = '#8B4513';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(0, canvas.height - y + 100);
-            ctx.stroke();
-            
-            // Main kite body (diamond shape)
-            ctx.fillStyle = '#FF6B6B';
-            ctx.strokeStyle = '#CC5555';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(0, -25);
-            ctx.lineTo(18, 0);
-            ctx.lineTo(0, 25);
-            ctx.lineTo(-18, 0);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            
-            // Kite cross pattern
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, -25);
-            ctx.lineTo(0, 25);
-            ctx.moveTo(-18, 0);
-            ctx.lineTo(18, 0);
-            ctx.stroke();
-            
-            // Kite tail
-            for (let i = 1; i <= 4; i++) {
-                const tailY = 25 + (i * 15);
-                const sway = Math.sin(gameState.gameTime * 0.1 + i) * 3;
-                ctx.fillStyle = i % 2 === 0 ? '#4ECDC4' : '#FFD700';
-                ctx.beginPath();
-                ctx.arc(sway, tailY, 4, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            
-            ctx.restore();
-        }
+/* Input (keyboard + mouse + touch) */
+const keys = {};
+window.addEventListener('keydown',(e)=>{ keys[e.key.toLowerCase()]=true; if(['arrowleft','a'].includes(e.key.toLowerCase())) game.player.vx = -420; if(['arrowright','d'].includes(e.key.toLowerCase())) game.player.vx = 420; });
+window.addEventListener('keyup',(e)=>{ keys[e.key.toLowerCase()] = false; if(['arrowleft','a','arrowright','d'].includes(e.key.toLowerCase())) game.player.vx = 0; });
+window.addEventListener('mousemove',(e)=>{ if(!game.running) return; game.player.tx = clamp(e.clientX, 60, W-60); });
+window.addEventListener('touchmove',(e)=>{ if(!game.running) return; const t=e.touches[0]; game.player.tx = clamp(t.clientX, 60, W-60); }, {passive:true});
+window.addEventListener('touchstart',(e)=>{ if(!game.running) return; const t=e.touches[0]; if(t.clientX < W/2) game.player.vx = -420; else game.player.vx = 420; });
+window.addEventListener('touchend',()=>{ if(!game.running) return; game.player.vx = 0; });
 
-        function drawStar(x, y, size, twinkle) {
-            ctx.save();
-            ctx.translate(x, y);
-            
-            // Glow effect
-            const glowSize = size + Math.sin(twinkle) * 3;
-            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, glowSize);
-            gradient.addColorStop(0, '#FFD700');
-            gradient.addColorStop(0.3, '#FFA500');
-            gradient.addColorStop(1, 'rgba(255, 215, 0, 0)');
-            ctx.fillStyle = gradient;
-            ctx.beginPath();
-            ctx.arc(0, 0, glowSize, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Star shape
-            ctx.fillStyle = '#FFD700';
-            ctx.strokeStyle = '#FFA500';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            for (let i = 0; i < 10; i++) {
-                const angle = (i * Math.PI) / 5;
-                const radius = i % 2 === 0 ? size : size / 2;
-                const dx = Math.cos(angle) * radius;
-                const dy = Math.sin(angle) * radius;
-                if (i === 0) ctx.moveTo(dx, dy);
-                else ctx.lineTo(dx, dy);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            
-            ctx.restore();
-        }
+/* Spawn logic (denser; power-ups) */
+let spawnAccumulator = 0;
+function spawnCycle(dt){
+  const conf = DIFF[game.difficulty];
+  spawnAccumulator += dt;
+  while(spawnAccumulator > 60){
+    spawnAccumulator -= 60;
+    if(Math.random() < conf.spawnBase){
+      const burst = (Math.random() < conf.burstChance) ? conf.burstCount : 1;
+      for(let i=0;i<burst;i++){
+        const x = rand(40, W-40);
+        if(Math.random() < 0.12){ game.obstacles.push({ type:'cloud', x, y:-rand(40,120), r:rand(28,70), vy: rand(0.9,2.2) }); }
+        else { const vy = rand(conf.speedMin, conf.speedMax) * (performance.now() < game.slowUntil ? 0.55 : 1); game.obstacles.push({ type:'rock', x:x + rand(-30,30), y:-20 - rand(0,80), r:rand(10,22), vy }); }
+      }
+    }
+    if(Math.random() < 0.007){
+      const px = rand(80, W-80);
+      const type = Math.random() < 0.6 ? 'shield' : 'slow';
+      game.obstacles.push({ type:'power', ptype:type, x:px, y:-30, vy:1.1, r:14 });
+    }
+  }
+}
 
-        function drawGame() {
-            // Clear with gradient background
-            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            gradient.addColorStop(0, '#87CEEB');
-            gradient.addColorStop(0.5, '#98FB98');
-            gradient.addColorStop(1, '#90EE90');
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+/* Update: movement, collisions, power-ups */
+let lastTime = 0;
+function update(dt){
+  if(!game.running || game.over) return;
+  game.elapsed = (performance.now() - game.startTime)/1000;
+  if(Math.floor(game.elapsed)%5 === 0) game.windForce = (Math.random()-0.5) * (0.6 + game.elapsed/30);
+  game.wind = game.wind*0.95 + game.windForce*0.05;
+  const followSpeed = 0.14;
+  game.player.x += (game.player.tx - game.player.x) * followSpeed + (game.player.vx * dt/1000);
+  game.player.x = clamp(game.player.x, 60, W-60);
+  const kiteTargetX = game.player.x + Math.sin(game.elapsed*0.9)*18 + game.wind*22;
+  game.kite.x += (kiteTargetX - game.kite.x) * 0.12;
+  game.kite.y += ((H/3) - game.kite.y) * 0.06;
+  spawnCycle(dt);
+  for(let i=game.obstacles.length-1;i>=0;i--){
+    const o = game.obstacles[i]; o.y += o.vy * (dt/16); if(o.type==='cloud') o.x += game.wind * 0.6 * (dt/16);
+    if(o.y - (o.r||0) > H + 100) game.obstacles.splice(i,1);
+  }
+  const kiteRadius = 28;
+  for(let i=game.obstacles.length-1;i>=0;i--){
+    const o = game.obstacles[i];
+    if(o.type === 'power'){
+      if(Math.hypot(o.x - game.kite.x, o.y - game.kite.y) < o.r + kiteRadius){
+        if(o.ptype === 'shield'){ game.shieldUntil = performance.now() + 5000; game.powerUsed.shield++; playPowerSound(); }
+        if(o.ptype === 'slow'){ game.slowUntil = performance.now() + 6000; game.powerUsed.slow++; playPowerSound(); }
+        game.obstacles.splice(i,1); continue;
+      }
+    } else {
+      const dx = o.x - game.kite.x, dy = o.y - game.kite.y;
+      if(Math.hypot(dx,dy) < (o.r + kiteRadius)){
+        if(performance.now() < game.shieldUntil){ playCollectSound(); game.obstacles.splice(i,1); continue; }
+        playHitSound(); hitEffect(); endGame(); return;
+      }
+      const px = game.player.x, py = game.player.y - 18;
+      if(Math.hypot(o.x - px, o.y - py) < (o.r + 18)){
+        if(performance.now() < game.shieldUntil){ playCollectSound(); game.obstacles.splice(i,1); continue; }
+        playHitSound(); hitEffect(); endGame(); return;
+      }
+    }
+  }
+  document.getElementById('uiTimer').textContent = game.elapsed.toFixed(1);
+  document.getElementById('uiWind').textContent = Math.abs(game.wind) > 2.5 ? (game.wind>0?'Kencang ➡️':'Kencang ⬅️') : 'Ayem';
+  document.getElementById('uiShield').textContent = performance.now() < game.shieldUntil ? ((game.shieldUntil - performance.now())/1000).toFixed(1)+'s' : 'Off';
+}
 
-            // Draw clouds
-            drawClouds();
+/* Draw functions (same visuals) */
+function drawBackground(){
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#87CEEB'); g.addColorStop(0.55,'#B0E0E6'); g.addColorStop(1,'#9EEB9E'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.beginPath(); ctx.fillStyle = '#FFD166'; ctx.arc(100,90,46,0,Math.PI*2); ctx.fill();
+  for(let i=0;i<7;i++){ const cx = (game.elapsed*16 + i*240) % (W + 220) - 120; const cy = 80 + (i%2)*40 + Math.sin(i*2 + game.elapsed*0.2)*6; ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(cx-24,cy,26,0,Math.PI*2); ctx.arc(cx+6,cy-8,36,0,Math.PI*2); ctx.arc(cx+46,cy,26,0,Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = '#76c26b'; ctx.beginPath(); ctx.ellipse(W*0.22, H+60, W*0.6, 260, 0, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.ellipse(W*0.78, H+40, W*0.5, 220, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#68c36a'; for(let x=0;x<W; x+=28){ const h = 12 + Math.sin((x/40)+game.elapsed*0.5)*6; ctx.beginPath(); ctx.moveTo(x, H-36); ctx.lineTo(x+8, H-36 - h); ctx.lineTo(x+16, H-36); ctx.fill(); }
+}
+function drawCloud(o){ ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(o.x-10, o.y, o.r*0.6, 0, Math.PI*2); ctx.arc(o.x+12, o.y-4, o.r*0.8, 0, Math.PI*2); ctx.arc(o.x+36, o.y, o.r*0.6, 0, Math.PI*2); ctx.fill(); }
+function drawObstacles(){ for(const o of game.obstacles){ if(o.type === 'rock'){ ctx.fillStyle = '#777'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth=1; ctx.stroke(); } else if(o.type === 'cloud'){ drawCloud(o); } else if(o.type === 'power'){ ctx.save(); ctx.translate(o.x, o.y); for(let i=0;i<5;i++){ ctx.rotate((Math.PI*2)/5); ctx.fillStyle = (o.ptype==='shield') ? '#4ECDC4' : '#FFD700'; ctx.beginPath(); ctx.moveTo(0,-o.r); ctx.lineTo(o.r*0.3,-o.r*0.3); ctx.lineTo(o.r,-o.r*0.2); ctx.lineTo(o.r*0.15,o.r*0.2); ctx.lineTo(0,o.r*0.5); ctx.closePath(); ctx.fill(); } ctx.restore(); } } }
+function drawKiteAndString(){ const kx = game.kite.x, ky = game.kite.y; ctx.strokeStyle = '#8B4513'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(kx, ky); const midX = (kx + game.player.x)/2 + Math.sin(game.elapsed*0.02)*30; const midY = ky + (H - ky) * 0.45; ctx.quadraticCurveTo(midX, midY, game.player.x + 18, game.player.y + 10); ctx.stroke(); ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(game.elapsed*0.02 + game.kite.x)*0.06); ctx.fillStyle = '#FF6B6B'; ctx.strokeStyle = '#CC5555'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(20,0); ctx.lineTo(0,28); ctx.lineTo(-20,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#FFF'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(0,28); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke(); for(let i=1;i<=5;i++){ const ty = 28 + i*14; const sway = Math.sin(game.elapsed*0.08 + i)*8*(1 + Math.abs(game.wind)/4); ctx.fillStyle = i%2? '#FFD700':'#4ECDC4'; ctx.beginPath(); ctx.arc(sway, ty, 5, 0, Math.PI*2); ctx.fill(); } ctx.restore(); }
+function drawPlayer(){ const x = game.player.x, y = game.player.y; ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.beginPath(); ctx.ellipse(x, y+62, 36, 10, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#8B5A2B'; ctx.fillRect(x-14, y+48, 12, 26); ctx.fillRect(x+2, y+48, 12, 26); ctx.fillStyle = '#2F6DB3'; ctx.fillRect(x-20, y+28, 40, 28); ctx.fillStyle = '#FF8A65'; ctx.beginPath(); ctx.ellipse(x, y+8, 26, 28, 0, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#f2c7ad'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x-20, y+2); ctx.lineTo(x-36, y+18); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+20, y+4); ctx.lineTo(x+18, y+14); ctx.stroke(); ctx.fillStyle = '#f2c7ad'; ctx.beginPath(); ctx.arc(x+18, y+14, 6, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#f2c7ad'; ctx.beginPath(); ctx.arc(x, y-18, 20, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#6B4C3B'; ctx.beginPath(); ctx.arc(x-6, y-26, 10, Math.PI*1.1, Math.PI*1.9); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x-6, y-20, 2.5,0,Math.PI*2); ctx.arc(x+6, y-20, 2.5,0,Math.PI*2); ctx.fill(); ctx.strokeStyle = '#b03b3b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y-12, 7, 0, Math.PI); ctx.stroke(); ctx.fillStyle = '#ffde59'; ctx.beginPath(); ctx.ellipse(x, y-26, 14, 8, 0, Math.PI, 0); ctx.fill(); if(performance.now() < game.shieldUntil){ ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#4ECDC4'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y-10, 44, 0, Math.PI*2); ctx.stroke(); ctx.restore(); } }
 
-            // Draw stars
-            gameState.stars.forEach(s => {
-                drawStar(s.x, s.y, s.size, s.twinkle);
-            });
+/* Effects */
+function hitEffect(){ gameWrap.classList.add('shake'); setTimeout(()=> gameWrap.classList.remove('shake'), 420); }
 
-            // Draw obstacles (storm clouds)
-            gameState.obstacles.forEach(o => {
-                ctx.fillStyle = '#666666';
-                ctx.strokeStyle = '#444444';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                
-                // Lightning effect
-                if (Math.random() < 0.1) {
-                    ctx.strokeStyle = '#FFFF00';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(o.x - 10, o.y + o.radius);
-                    ctx.lineTo(o.x + 5, o.y + o.radius + 20);
-                    ctx.lineTo(o.x - 5, o.y + o.radius + 30);
-                    ctx.stroke();
-                }
-            });
+/* Loop */
+let rafId = null;
+function draw(){ ctx.clearRect(0,0,W,H); drawBackground(); drawObstacles(); drawKiteAndString(); drawPlayer(); }
+function loop(now){ if(!lastTime) lastTime = now; const dt = now - lastTime; lastTime = now; update(dt); draw(); if(game.running && !game.over) rafId = requestAnimationFrame(loop); }
 
-            // Draw kite
-            drawKite(gameState.kite.x, gameState.kite.y);
-        }
+/* Start / End */
+function startGame(){
+  W = canvas.width = innerWidth; H = canvas.height = innerHeight;
+  game.player.x = W/2; game.player.tx = W/2; game.player.y = H-110;
+  game.kite.x = W/2; game.kite.y = H/3;
+  game.obstacles = []; game.elapsed = 0; game.startTime = performance.now(); game.running = true; game.over = false;
+  game.shieldUntil = 0; game.slowUntil = 0; game.powerUsed = {shield:0, slow:0};
+  lastTime = performance.now(); // critical init to avoid NaN dt
+  menuEl.style.display = 'none'; gameWrap.style.display = 'block'; uiName.textContent = game.playerName;
+  playBgPing();
+  rafId = requestAnimationFrame(loop);
+}
+function endGame(){
+  game.running = false; game.over = true;
+  const score = game.elapsed;
+  addScoreToLB(game.playerName || 'Pemain', score);
+  overName.textContent = game.playerName || 'Pemain';
+  overScore.textContent = score.toFixed(1);
+  overPower.textContent = `Shield: ${game.powerUsed.shield}, Slow: ${game.powerUsed.slow}`;
+  renderLB(); openModal(overModal);
+}
+function stopToMenu(){ game.running=false; game.over=false; cancelAnimationFrame(rafId); gameWrap.style.display='none'; menuEl.style.display='flex'; uiName.textContent='-'; currentLevelEl.textContent = (game.difficulty==='easy'?'Mudah':game.difficulty==='medium'?'Sedang':'Sulit'); }
 
-        function drawClouds() {
-            const numClouds = 6;
-            for (let i = 0; i < numClouds; i++) {
-                const x = (gameState.gameTime * 0.5 + i * 200) % (canvas.width + 100) - 50;
-                const y = 100 + Math.sin(i * 2) * 50;
-                
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-                ctx.beginPath();
-                ctx.arc(x, y, 30, 0, Math.PI * 2);
-                ctx.arc(x + 25, y, 35, 0, Math.PI * 2);
-                ctx.arc(x + 50, y, 30, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
+/* Periodic spawn safety */
+setInterval(()=>{ if(game.running && !game.over) spawnCycle(60); }, 60);
 
-        function createFloatingParticles() {
-            setInterval(() => {
-                if (!gameState.isGameOver) {
-                    const particle = document.createElement('div');
-                    particle.className = 'particle';
-                    particle.style.left = Math.random() * 100 + 'vw';
-                    particle.style.animationDelay = Math.random() * 2 + 's';
-                    document.body.appendChild(particle);
-                    
-                    setTimeout(() => particle.remove(), 6000);
-                }
-            }, 300);
-        }
+/* UI wiring */
+howBtn.addEventListener('click', ()=> openModal(howModal));
+howCloseBtn.addEventListener('click', ()=> closeModal(howModal));
+lbBtn.addEventListener('click', ()=> { renderLB(); openModal(lbModal); });
+lbCloseBtn.addEventListener('click', ()=> closeModal(lbModal));
+lbClearBtn.addEventListener('click', ()=> { if(confirm('Hapus semua skor?')){ clearLB(); } });
 
-        function gameLoop() {
-            updateGame();
-            drawGame();
-            if (!gameState.isGameOver) {
-                animationId = requestAnimationFrame(gameLoop);
-            }
-        }
+diffBtn.addEventListener('click', ()=> openModal(diffModal));
+diffCloseBtn.addEventListener('click', ()=> closeModal(diffModal));
+document.querySelectorAll('#diffModal .row button[data-diff]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#diffModal .row button').forEach(x=> x.classList.remove('primary'));
+    b.classList.add('primary');
+    game.difficulty = b.getAttribute('data-diff');
+    currentLevelEl.textContent = (game.difficulty==='easy'?'Mudah':game.difficulty==='medium'?'Sedang':'Sulit');
+    closeModal(diffModal);
+  });
+});
 
-        function gameOver() {
-            gameState.isGameOver = true;
-            cancelAnimationFrame(animationId);
-            document.getElementById("finalScore").textContent = gameState.score;
-            document.getElementById("gameOverScreen").style.display = "flex";
-        }
+playBtn.addEventListener('click', ()=> { playerNameInput.value=''; openModal(nameModal); });
+startCancelBtn.addEventListener('click', ()=> closeModal(nameModal));
+startConfirmBtn.addEventListener('click', ()=>{
+  const nm = (playerNameInput.value || '').trim();
+  if(!nm){ alert('Masukkan nama terlebih dahulu.'); return; }
+  game.playerName = nm.slice(0,20); uiName.textContent = game.playerName;
+  closeModal(nameModal); startGame();
+});
 
-        function backToInstructions() {
-            cancelAnimationFrame(animationId);
-            document.getElementById("gamePage").style.display = "none";
-            document.getElementById("instructionsPage").style.display = "block";
-        }
-    </script>
+pauseBtn.addEventListener('click', ()=>{
+  if(!game.running) return;
+  game.running = !game.running;
+  if(game.running){ pauseBtn.textContent='Pause'; game.startTime = performance.now() - game.elapsed*1000; lastTime = performance.now(); rafId = requestAnimationFrame(loop); }
+  else { pauseBtn.textContent='Resume'; cancelAnimationFrame(rafId); }
+});
+quitBtn.addEventListener('click', ()=> { if(confirm('Keluar ke menu?')) stopToMenu(); });
+
+overRestartBtn.addEventListener('click', ()=> { closeModal(overModal); openModal(nameModal); });
+overMenuBtn.addEventListener('click', ()=> { closeModal(overModal); stopToMenu(); });
+
+renderLB();
+document.addEventListener('touchmove', (e)=> { if(game.running) e.preventDefault(); }, {passive:false});
+
+/* Utilities */
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function rand(a,b){ return Math.random()*(b-a)+a; }
+function openModal(el){ el.style.display='flex'; }
+function closeModal(el){ el.style.display='none'; }
+
+</script>
 </body>
 </html>
